@@ -1,0 +1,852 @@
+﻿<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CashVoid — Vedansh</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="css/main.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+</head>
+<body>
+
+<div id="authScreen" style="display:none;">
+  <div class="auth-card">
+    <div class="auth-brand">CashVoid</div>
+    <div class="auth-sub">Secure sign in for personal workspace data</div>
+    <div id="authMessage" class="auth-msg"></div>
+
+    <div id="authSignIn">
+      <div class="card-label" style="margin-bottom:10px;">Sign In</div>
+      <form id="authSignInForm" class="form-stack">
+        <div>
+          <div class="fl">Email</div>
+          <input type="email" class="field" id="authInEmail" placeholder="you@example.com" required />
+        </div>
+        <div>
+          <div class="fl">Password</div>
+          <input type="password" class="field" id="authInPass" placeholder="••••••••" required />
+        </div>
+        <button class="btn btn-ink btn-full" type="submit">Sign In</button>
+      </form>
+      <div class="auth-switch">New here? <button type="button" class="auth-link" id="authGoSignUp">Create account</button></div>
+    </div>
+
+    <div id="authSignUp" style="display:none;">
+      <div class="card-label" style="margin-bottom:10px;">Sign Up</div>
+      <form id="authSignUpForm" class="form-stack">
+        <div>
+          <div class="fl">Name</div>
+          <input type="text" class="field" id="authUpName" placeholder="Your name" required />
+        </div>
+        <div>
+          <div class="fl">Email</div>
+          <input type="email" class="field" id="authUpEmail" placeholder="you@example.com" required />
+        </div>
+        <div class="form-2">
+          <div>
+            <div class="fl">Password</div>
+            <input type="password" class="field" id="authUpPass" placeholder="Min 6 chars" required />
+          </div>
+          <div>
+            <div class="fl">Confirm</div>
+            <input type="password" class="field" id="authUpPass2" placeholder="Repeat password" required />
+          </div>
+        </div>
+        <button class="btn btn-ink btn-full" type="submit">Create Account</button>
+      </form>
+      <div class="auth-switch">Already have an account? <button type="button" class="auth-link" id="authGoSignIn">Back to sign in</button></div>
+      <div class="auth-hint">Passwords are hashed for safety. Even admin cannot view plain-text passwords.</div>
+    </div>
+  </div>
+</div>
+
+<div class="app-shell">
+
+<!-- ── SIDEBAR ─────────────────────────────────────────────────── -->
+<nav class="sidebar">
+  <div class="sb-brand">
+    <span class="brand-name">CashVoid</span>
+    <button class="icon-btn" onclick="toggleDark()" id="darkBtn" title="Toggle dark mode">🌙</button>
+  </div>
+  <div class="sb-user">
+    <div class="u-ava" id="uAva">V</div>
+    <div class="u-info">
+      <div class="u-name" id="uName">User</div>
+      <div class="u-sub" id="sbBalSub">—</div>
+      <button type="button" id="logoutBtn" class="auth-logout-btn">Log out</button>
+    </div>
+  </div>
+  <div class="sb-links">
+    <a class="sl active" data-v="dashboard"    href="#" onclick="goto('dashboard',this)"><span class="sl-i">⬡</span><span>Dashboard</span></a>
+    <a class="sl"        data-v="transactions" href="#" onclick="goto('transactions',this)"><span class="sl-i">↕</span><span>Transactions</span></a>
+    <a class="sl"        data-v="budget"       href="#" onclick="goto('budget',this)"><span class="sl-i">🎯</span><span>Budget</span></a>
+    <a class="sl"        data-v="income"       href="#" onclick="goto('income',this)"><span class="sl-i">💰</span><span>Income</span></a>
+    <a class="sl"        data-v="goals"        href="#" onclick="goto('goals',this)"><span class="sl-i">🏆</span><span>Goals</span></a>
+    <a class="sl"        data-v="emi"          href="#" onclick="goto('emi',this)"><span class="sl-i">🔄</span><span>EMI</span></a>
+    <a class="sl"        data-v="lent"         href="#" onclick="goto('lent',this)"><span class="sl-i">🤝</span><span>Lent</span><span class="sl-badge" id="lentNavBadge" style="display:none">!</span></a>
+    <a class="sl sl-ai"  data-v="ai"           href="#" onclick="goto('ai',this)"><span class="sl-i">🔥</span><span>AI Coach</span><span class="sl-badge" id="aiNavBadge" style="display:none">!</span></a>
+    <a class="sl"        data-v="settings"     href="#" onclick="goto('settings',this)"><span class="sl-i">⚙</span><span>Settings</span></a>
+  </div>
+  <div class="sb-foot">
+    <div class="sb-foot-label">Monthly Spend</div>
+    <div class="sb-rate" id="sbRate">—</div>
+    <div class="sb-rate-sub" id="sbRateSub">expenses</div>
+  </div>
+</nav>
+
+<!-- ── MAIN ──────────────────────────────────────────────────────── -->
+<main class="main-area">
+
+<!-- ════ DASHBOARD ════ -->
+<div class="view active" id="view-dashboard">
+  <div class="view-header">
+    <div>
+      <div class="view-title">Good to see you, <span id="dashGreetingName">User</span> 👋</div>
+      <div class="view-sub" id="dashDate">—</div>
+    </div>
+  </div>
+
+  <!-- Top row -->
+  <div class="g3 g3-balance-only">
+    <!-- Balance card -->
+    <div class="card card-hero">
+      <div class="card-label">Balance</div>
+      <div class="hero-bal"><span class="sym">₹</span><span id="heroBalNum">0</span></div>
+      <div class="hero-sub">total across all bank accounts</div>
+      <div class="mini-row">
+        <div class="mini-cell"><div class="mc-l">Today</div><div class="mc-v red" id="mToday">₹0</div></div>
+        <div class="mini-cell"><div class="mc-l">This Month</div><div class="mc-v red" id="mMonth">₹0</div></div>
+      </div>
+      <div class="mini-cell" style="margin-bottom:12px"><div class="mc-l">Remaining</div><div class="mc-v green" id="mRemain">₹0</div></div>
+      <div class="prog-track"><div class="prog-fill" id="heroProgFill" style="width:0%"></div></div>
+      <div class="prog-label"><span>Spent</span><span id="heroProgPct">0%</span></div>
+      <div style="margin-top:12px;font-size:.62rem;color:rgba(255,255,255,.45);font-family:var(--font-mono);">Manage accounts from Settings → Bank Accounts</div>
+    </div>
+
+    <!-- Month spend summary (income hidden) -->
+    <div class="card">
+      <div class="card-label">This Month Spend</div>
+      <div style="font-family:var(--font);font-size:1.8rem;color:var(--red);" id="dashMonthSpend">₹0</div>
+      <div style="font-size:.65rem;color:var(--ink3);font-family:var(--font-mono);margin-bottom:14px;" id="dashSpendSub">expenses this month</div>
+      <div class="divider" style="margin:10px 0;"></div>
+      <div class="sp-l">Budget Health</div>
+      <div id="dashBudgetHealth" style="font-size:.76rem;color:var(--ink2);margin-top:4px;">—</div>
+    </div>
+  </div>
+
+  <div class="card card-sm section-gap" id="dashLentAlert" style="display:none;"></div>
+
+  <!-- Stats strip -->
+  <div class="stats-strip section-gap">
+    <div class="stat-pill"><div class="sp-l">Transactions</div><div class="sp-v" id="dsTx">0</div></div>
+    <div class="stat-pill"><div class="sp-l">Highest Spend</div><div class="sp-v" id="dsHigh">₹0</div></div>
+    <div class="stat-pill"><div class="sp-l">Daily Average</div><div class="sp-v" id="dsAvg">₹0</div></div>
+    <div class="stat-pill"><div class="sp-l">Top Category</div><div class="sp-v" id="dsTop" style="font-size:.85rem;margin-top:4px;">—</div></div>
+  </div>
+
+  <!-- AI Financial Score -->
+  <div class="ai-score-card section-gap" id="dashAiScore" onclick="PaisaAI.openPanel()" style="cursor:pointer;">
+    <div class="flex-between">
+      <div>
+        <div class="dash-score-label">Daily Financial Score · Vadodara</div>
+        <div class="ai-score-big" id="dashScoreNum">—</div>
+        <div class="dash-score-verdict" id="dashScoreVerdict">Open AI Coach for your reality check</div>
+      </div>
+      <div class="dash-score-side">
+        <div>Today: <span class="dash-score-amt" id="dashScoreToday">₹0</span></div>
+        <div style="margin-top:4px;">Predicted: <span class="dash-score-amt" id="dashScorePred">—</span></div>
+      </div>
+    </div>
+    <div class="ai-score-bars" id="dashScoreBars"></div>
+  </div>
+
+  <!-- Charts row 1 -->
+  <div class="g2-6 section-gap">
+    <div class="card card-sm">
+      <div class="card-label">Daily Spending · Last 14 Days</div>
+      <div class="chart-box"><canvas id="cDaily"></canvas></div>
+    </div>
+    <div class="card card-sm">
+      <div class="card-label">By Category</div>
+      <div class="chart-box"><canvas id="cCat"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Charts row 2 -->
+  <div class="g2-6 section-gap">
+    <div class="card card-sm">
+      <div class="card-label">Month-over-Month · Last 6 Months</div>
+      <div class="chart-box"><canvas id="cMOM"></canvas></div>
+    </div>
+    <div class="card card-sm">
+      <div class="card-label">Payment Mode Split</div>
+      <div class="chart-box"><canvas id="cMode"></canvas></div>
+    </div>
+  </div>
+
+  <!-- Heatmap -->
+  <div class="card section-gap">
+    <div class="flex-between" style="margin-bottom:6px;">
+      <div class="card-label" style="margin-bottom:0;">Spending Heatmap · Last 90 Days</div>
+      <div class="hm-legend">
+        <span class="hm-leg-txt">Less</span>
+        <div class="hm-leg-cell hm-0" style="border:1px solid var(--bdr)"></div>
+        <div class="hm-leg-cell hm-1"></div>
+        <div class="hm-leg-cell hm-2"></div>
+        <div class="hm-leg-cell hm-3"></div>
+        <div class="hm-leg-cell hm-4"></div>
+        <span class="hm-leg-txt">More</span>
+      </div>
+    </div>
+    <div class="heatmap-grid" id="heatmap"></div>
+  </div>
+
+  <!-- Category breakdown -->
+  <div class="card card-sm section-gap">
+    <div class="card-label">Category Breakdown · This Month</div>
+    <div class="cat-list" id="catList"></div>
+  </div>
+</div>
+
+<!-- ════ TRANSACTIONS ════ -->
+<div class="view" id="view-transactions">
+  <div class="view-header">
+    <div><div class="view-title">Transactions</div></div>
+    <div class="flex-gap">
+      <div class="search-wrap">
+        <span class="search-ico">⌕</span>
+        <input type="text" class="field" id="txSearch" placeholder="Search…" style="width:150px;font-size:.76rem;padding:7px 10px 7px 26px" oninput="renderTxView()"/>
+      </div>
+    </div>
+  </div>
+
+  <div class="month-nav">
+    <button class="mnav-btn" onclick="changeMonth(-1)">‹</button>
+    <span class="mnav-label" id="txMonthLabel"></span>
+    <button class="mnav-btn" onclick="changeMonth(1)">›</button>
+    <span class="mnav-total" id="txMonthTotal"></span>
+  </div>
+
+  <div class="filter-row" id="filterRow">
+    <div class="fc on" data-c="all"           onclick="setFilter('all',this)">All</div>
+    <div class="fc" data-c="food"             onclick="setFilter('food',this)">Food</div>
+    <div class="fc" data-c="transport"        onclick="setFilter('transport',this)">Transport</div>
+    <div class="fc" data-c="shopping"         onclick="setFilter('shopping',this)">Shopping</div>
+    <div class="fc" data-c="bills"            onclick="setFilter('bills',this)">Bills</div>
+    <div class="fc" data-c="health"           onclick="setFilter('health',this)">Health</div>
+    <div class="fc" data-c="entertainment"    onclick="setFilter('entertainment',this)">Entertainment</div>
+    <div class="fc" data-c="investment"       onclick="setFilter('investment',this)">Investment</div>
+    <div class="fc" data-c="other"            onclick="setFilter('other',this)">Other</div>
+  </div>
+
+  <div class="card card-sm">
+    <div class="tx-scroll" id="txList"></div>
+  </div>
+
+  <div class="card card-sm section-gap">
+    <div class="card-label">Import CSV</div>
+    <div class="drop-zone" onclick="document.getElementById('csvF').click()">
+      <div style="font-size:1.3rem;margin-bottom:5px;">📄</div>
+      <div class="dz-text">Upload Paytm / Bank Statement</div>
+      <div class="dz-sub">CSV format · Date, Description, Amount, Category, Mode</div>
+    </div>
+    <input type="file" id="csvF" accept=".csv" style="display:none" onchange="importCSV(event)"/>
+    <button class="btn btn-outline btn-sm" style="width:100%;margin-top:8px;text-align:center" onclick="dlSample()">↓ Download sample CSV</button>
+  </div>
+</div>
+
+<!-- ════ BUDGET ════ -->
+<div class="view" id="view-budget">
+  <div class="view-header">
+    <div><div class="view-title">Budget Limits</div><div class="view-sub">Set monthly spending limits per category</div></div>
+    <button class="btn btn-ink btn-sm" onclick="saveBudgets()">Save Changes</button>
+  </div>
+  <div class="budget-grid" id="budgetGrid"></div>
+</div>
+
+<!-- ════ INCOME ════ -->
+<div class="view" id="view-income">
+  <div class="view-header">
+    <div><div class="view-title">Income</div><div class="view-sub">Track your earnings</div></div>
+  </div>
+
+  <div class="income-sources" id="incomeSources"></div>
+
+  <div class="card card-sm section-gap">
+    <div class="card-label">Log Income Received</div>
+    <div class="form-stack">
+      <div class="form-3">
+        <div>
+          <div class="fl">Source</div>
+          <select class="field" id="iSrc">
+            <option value="payment1">🏢 Incoming Payment 1</option>
+            <option value="payment2">💻 Incoming Payment 2</option>
+            <option value="other">📦 Other Payment</option>
+          </select>
+        </div>
+        <div>
+          <div class="fl">Amount ₹</div>
+          <input type="number" class="field" id="iAmt" placeholder="0.00" min="0" step="0.01"/>
+        </div>
+        <div>
+          <div class="fl">Date</div>
+          <input type="date" class="field" id="iDate"/>
+        </div>
+      </div>
+      <div>
+        <div class="fl">Note (optional)</div>
+        <input type="text" class="field" id="iNote" placeholder="e.g. Client ABC transfer…"/>
+      </div>
+      <button class="btn btn-ink btn-full" onclick="logIncome()">+ Log Income</button>
+    </div>
+  </div>
+
+  <div class="card section-gap">
+    <div class="flex-between" style="margin-bottom:14px;">
+      <div class="card-label" style="margin-bottom:0;">Income Log</div>
+      <div style="font-family:var(--font-mono);font-size:.65rem;color:var(--ink3);">Total: <span id="incLogTotal">₹0</span></div>
+    </div>
+    <div id="incomeLog"></div>
+  </div>
+</div>
+
+<!-- ════ GOALS ════ -->
+<div class="view" id="view-goals">
+  <div class="view-header">
+    <div><div class="view-title">Savings Goals</div><div class="view-sub">Work towards what matters</div></div>
+  </div>
+
+  <div class="goal-target-card">
+    <div class="gtc-label">Monthly savings target</div>
+    <div class="gtc-main">
+      <div class="gtc-pct" id="goalsPctDisplay">20<span>%</span></div>
+      <div class="gtc-slider-wrap">
+        <div class="goal-pct-row">
+          <input type="range" id="savingsGoalSliderGoals" min="5" max="60" step="1" oninput="setSavingsGoalPct(this.value)"/>
+          <input type="number" class="field goal-pct-input" id="savingsGoalInputGoals" min="5" max="80" step="1"
+            onchange="setSavingsGoalPct(this.value)" aria-label="Savings goal percent"/>
+        </div>
+        <div class="gtc-ticks"><span>5%</span><span>30%</span><span>60%</span></div>
+      </div>
+    </div>
+    <p class="gtc-desc">Set how much of your monthly income you want to save. The dashboard, sidebar, and AI coach all use this target.</p>
+    <div class="gtc-status" id="goalsSavingsStatus">—</div>
+  </div>
+
+  <div class="card card-sm" style="margin-bottom:16px;">
+    <div class="card-label">Add New Goal</div>
+    <div class="form-stack">
+      <div class="form-3">
+        <div>
+          <div class="fl">Goal Name</div>
+          <input type="text" class="field" id="gName" placeholder="e.g. New Laptop, Travel…"/>
+        </div>
+        <div>
+          <div class="fl">Target ₹</div>
+          <input type="number" class="field" id="gTarget" placeholder="50000" min="1"/>
+        </div>
+        <div>
+          <div class="fl">Emoji</div>
+          <input type="text" class="field" id="gEmoji" placeholder="🏖️" maxlength="2"/>
+        </div>
+      </div>
+      <button class="btn btn-ink btn-full" onclick="addGoal()">+ Create Goal</button>
+    </div>
+  </div>
+
+  <div class="goals-grid" id="goalsGrid"></div>
+</div>
+
+<!-- ════ EMI / RECURRING ════ -->
+<div class="view" id="view-emi">
+  <div class="view-header">
+    <div><div class="view-title">EMI & Recurring</div></div>
+  </div>
+
+  <div class="g2">
+    <!-- EMI tracker -->
+    <div>
+      <div style="font-family:var(--font);font-size:1rem;color:var(--ink);margin-bottom:12px;">EMI Tracker</div>
+      <div class="card card-sm" style="margin-bottom:12px;">
+        <div class="card-label">Add EMI</div>
+        <div class="form-stack">
+          <div class="form-2">
+            <div><div class="fl">Loan Name</div><input type="text" class="field" id="emiName" placeholder="Home Loan, Car…"/></div>
+            <div><div class="fl">EMI/Month ₹</div><input type="number" class="field" id="emiAmt" placeholder="5000" min="1"/></div>
+          </div>
+          <div class="form-3">
+            <div><div class="fl">Total Amount ₹</div><input type="number" class="field" id="emiTotal" placeholder="500000"/></div>
+            <div><div class="fl">Start Date</div><input type="date" class="field" id="emiStart"/></div>
+            <div><div class="fl">Tenure (months)</div><input type="number" class="field" id="emiTenure" placeholder="24" min="1"/></div>
+          </div>
+          <button class="btn btn-ink btn-full" onclick="addEMI()">+ Add EMI</button>
+        </div>
+      </div>
+      <div class="emi-list" id="emiList"></div>
+    </div>
+
+    <!-- Recurring -->
+    <div>
+      <div style="font-family:var(--font);font-size:1rem;color:var(--ink);margin-bottom:12px;">Recurring Expenses</div>
+      <div class="card card-sm" style="margin-bottom:12px;">
+        <div class="card-label">Add Recurring</div>
+        <div class="form-stack">
+          <div><div class="fl">Name</div><input type="text" class="field" id="recName" placeholder="Rent, Netflix, Gym…"/></div>
+          <div class="form-2">
+            <div><div class="fl">Amount ₹</div><input type="number" class="field" id="recAmt" placeholder="0.00" min="0"/></div>
+            <div><div class="fl">Day of Month</div><input type="number" class="field" id="recDay" placeholder="1" min="1" max="31"/></div>
+          </div>
+          <div class="form-2">
+            <div><div class="fl">Category</div>
+              <select class="field" id="recCat">
+                <option value="food">🍜 Food</option>
+                <option value="transport">🚗 Transport</option>
+                <option value="shopping">🛍️ Shopping</option>
+                <option value="bills" selected>💡 Bills</option>
+                <option value="health">💊 Health</option>
+                <option value="entertainment">🎮 Entertainment</option>
+                <option value="investment">📈 Investment</option>
+                <option value="other">📦 Other</option>
+              </select>
+            </div>
+            <div><div class="fl">Payment Mode</div>
+              <select class="field" id="recMode">
+                <option>UPI</option><option>Cash</option><option>Card</option><option>Paytm</option><option>Net Banking</option>
+              </select>
+            </div>
+          </div>
+          <button class="btn btn-ink btn-full" onclick="addRecurring()">+ Add Recurring</button>
+        </div>
+      </div>
+      <div class="card card-sm">
+        <div class="flex-between" style="margin-bottom:10px;">
+          <div class="card-label" style="margin-bottom:0;">Active Recurring</div>
+          <button class="btn btn-outline btn-xs" onclick="applyRecurring()">Apply this month</button>
+        </div>
+        <div class="rec-list" id="recList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ LENT MONEY ════ -->
+<div class="view" id="view-lent">
+  <div class="view-header">
+    <div>
+      <div class="view-title">Lent Money</div>
+      <div class="view-sub">Track who owes you · balance deducted when you lend</div>
+    </div>
+    <button class="btn btn-outline btn-sm" onclick="requestLoanNotifPermission()">🔔 Reminders</button>
+  </div>
+
+  <div class="lent-summary">
+    <div class="lent-stat">
+      <div class="lent-stat-l">Outstanding</div>
+      <div class="lent-stat-v red" id="lentOutTotal">₹0</div>
+    </div>
+    <div class="lent-stat">
+      <div class="lent-stat-l">Active loans</div>
+      <div class="lent-stat-v" id="lentActiveCount">0</div>
+    </div>
+    <div class="lent-stat">
+      <div class="lent-stat-l">Due soon</div>
+      <div class="lent-stat-v warn" id="lentDueCount">0</div>
+    </div>
+  </div>
+
+  <div class="card card-sm" style="margin-bottom:16px;">
+    <div class="card-label">Lend Money</div>
+    <div class="form-stack">
+      <div class="form-2">
+        <div><div class="fl">Person name</div><input type="text" class="field" id="lentPerson" placeholder="Rahul, Priya…"/></div>
+        <div><div class="fl">Amount ₹</div><input type="number" class="field" id="lentAmt" placeholder="5000" min="1"/></div>
+      </div>
+      <div class="form-2">
+        <div><div class="fl">Lent on</div><input type="date" class="field" id="lentDate"/></div>
+        <div><div class="fl">Return by (reminder)</div><input type="date" class="field" id="lentDue"/></div>
+      </div>
+      <div class="form-2">
+        <div><div class="fl">Deduct from account</div><select class="field" id="lentBank"></select></div>
+        <div><div class="fl">Remind me</div>
+          <select class="field" id="lentRemind">
+            <option value="0">On due date only</option>
+            <option value="1" selected>1 day before + due date</option>
+            <option value="3">3 days before + due date</option>
+            <option value="7">7 days before + due date</option>
+          </select>
+        </div>
+      </div>
+      <div><div class="fl">Note (optional)</div><input type="text" class="field" id="lentNote" placeholder="Why you lent, UPI ref…"/></div>
+      <button class="btn btn-ink btn-full" onclick="addLent()">+ Lend &amp; deduct from balance</button>
+      <p style="font-size:.65rem;color:var(--ink3);line-height:1.45;">Amount is removed from the selected bank account immediately. Mark as returned when they pay you back.</p>
+    </div>
+  </div>
+
+  <div class="card card-sm">
+    <div class="card-label">Active &amp; past loans</div>
+    <div class="lent-list" id="lentList"></div>
+  </div>
+</div>
+
+<!-- ════ AI COACH ════ -->
+<div class="view" id="view-ai">
+  <div class="view-header">
+    <div>
+      <div class="view-title">AI Coach</div>
+      <div class="view-sub">Smart money advice — honest when you overspend</div>
+    </div>
+    <button class="btn btn-ink btn-sm" onclick="PaisaAI.openPanel()">Open Chat</button>
+  </div>
+
+  <div class="g2">
+    <div class="ai-score-card" id="aiViewScoreCard">
+      <div class="dash-score-label">Live Financial Score</div>
+      <div class="ai-score-big" id="aiViewScore">—</div>
+      <div class="ai-view-verdict" id="aiViewVerdict">—</div>
+      <div class="ai-score-bars" id="aiViewScoreBars" style="margin-top:16px;"></div>
+    </div>
+    <div class="card card-sm">
+      <div class="card-label">Reality Check · Vadodara</div>
+      <div id="aiRealityCheck" class="insight-body">—</div>
+      <button class="btn btn-outline btn-sm btn-full" style="margin-top:12px;" onclick="PaisaAI.runRealityCheck(true)">Refresh Reality Check</button>
+    </div>
+  </div>
+
+  <div class="card card-sm section-gap">
+    <div class="card-label">Receipt Scanner</div>
+    <div class="ai-receipt-card" onclick="document.getElementById('aiReceiptFile').click();PaisaAI.openPanel();">
+      <div class="rc-ico">📷</div>
+      <div class="rc-title">Upload a receipt</div>
+      <div class="rc-sub">AI extracts amount, merchant &amp; category · needs API key in Settings</div>
+    </div>
+  </div>
+
+  <div class="g2 section-gap">
+    <div class="card card-sm">
+      <div class="card-label">Future You · 12 Month Projection</div>
+      <div id="aiFutureYou" class="insight-body">—</div>
+    </div>
+    <div class="card card-sm">
+      <div class="card-label">Spending Predictions</div>
+      <div id="aiPredictions" class="insight-body">—</div>
+    </div>
+  </div>
+
+  <div class="g2 section-gap">
+    <div class="card card-sm">
+      <div class="card-label">Detected Habits</div>
+      <div id="aiHabits" class="insight-body">—</div>
+    </div>
+    <div class="card card-sm">
+      <div class="card-label">Smart Notifications</div>
+      <div id="aiNotifs" class="ai-notif-strip">—</div>
+    </div>
+  </div>
+
+  <div class="card card-sm section-gap">
+    <div class="card-label">Financial Battle Mode</div>
+    <p class="battle-meta">Streak: <strong id="aiStreak">0</strong> days · Badges: <strong id="aiBadgeCount">0</strong></p>
+    <div class="ai-battle-grid" id="aiChallenges"></div>
+    <div style="margin-top:12px;" id="aiBadges"></div>
+  </div>
+
+  <div class="card card-sm section-gap">
+    <div class="flex-between" style="margin-bottom:10px;">
+      <div class="card-label" style="margin:0;">Weekly Summary</div>
+      <button class="btn btn-outline btn-xs" onclick="PaisaAI.weeklyRoast(true)">Generate</button>
+    </div>
+    <div id="aiWeeklyRoast" class="insight-body">Tap Generate for this week's summary.</div>
+  </div>
+
+</div>
+
+<!-- ════ SETTINGS ════ -->
+<div class="view" id="view-settings">
+  <div class="view-header"><div><div class="view-title">Settings</div></div></div>
+
+  <div class="g2">
+    <div>
+      <div class="card card-sm">
+        <div class="settings-section">
+          <div class="settings-title">Bank Accounts</div>
+          <div class="form-2">
+            <div>
+              <div class="fl">Bank / Wallet Name</div>
+              <input type="text" class="field" id="bankName" placeholder="HDFC Savings / Cash"/>
+            </div>
+            <div>
+              <div class="fl">Current Balance ₹</div>
+              <input type="number" class="field" id="bankBal" placeholder="25000" min="0"/>
+            </div>
+          </div>
+          <button class="btn btn-outline btn-sm btn-full" style="margin-top:8px;" onclick="addBankAccount()">+ Add Account</button>
+          <div class="bank-total">Total balance: <strong id="bankTotalDisplay">₹0</strong></div>
+          <div class="bank-list" id="bankList"></div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-title">AI Coach (ChatGPT)</div>
+          <div style="margin-bottom:10px;">
+            <div class="fl">OpenAI API Key</div>
+            <input type="password" class="field" id="aiApiKey" placeholder="sk-…" onchange="PaisaAI.saveApiKey(this.value)"/>
+            <div style="font-size:.62rem;color:var(--ink3);margin-top:4px;">Stored locally only. Primary AI provider.</div>
+          </div>
+          <div style="margin-bottom:10px;">
+            <div class="fl">Grok API Key (fallback)</div>
+            <input type="password" class="field" id="aiGrokApiKey" placeholder="xai-…" onchange="PaisaAI.saveGrokApiKey(this.value)"/>
+            <div style="font-size:.62rem;color:var(--ink3);margin-top:4px;">Chat: grok-4.20-reasoning · Receipts: grok-4.3 (vision). Auto-fallback if OpenAI fails.</div>
+          </div>
+          <div class="form-2" style="margin-bottom:8px;">
+            <div><div class="fl">OpenAI model</div>
+              <input type="text" class="field" id="aiModel" value="gpt-4o-mini" onchange="PaisaAI.saveModel(this.value)"/>
+            </div>
+            <div><div class="fl">Grok model</div>
+              <input type="text" class="field" id="aiGrokModel" value="grok-4.20-reasoning" onchange="PaisaAI.saveGrokModel(this.value)"/>
+            </div>
+          </div>
+          <div class="form-2" style="margin-bottom:8px;">
+            <div><div class="fl">City</div>
+              <input type="text" class="field" id="aiCity" value="Vadodara" onchange="PaisaAI.saveCity(this.value)"/>
+            </div>
+            <div><div class="fl">Grok vision model</div>
+              <input type="text" class="field" id="aiGrokVisionModel" value="grok-4.3" onchange="PaisaAI.saveGrokVisionModel(this.value)"/>
+            </div>
+          </div>
+          <div class="settings-row">
+            <div><div class="sr-label">Proactive AI on open</div><div class="sr-sub">Brief check-in when you open CashVoid</div></div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="aiProactive" onchange="PaisaAI.saveProactive(this.checked)"/>
+              <div class="toggle-track"></div>
+            </label>
+          </div>
+          <div class="settings-row">
+            <div><div class="sr-label">Smart notifications</div><div class="sr-sub">Budget &amp; habit alerts in-app</div></div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="aiNotifToggle" onchange="PaisaAI.saveNotifs(this.checked)"/>
+              <div class="toggle-track"></div>
+            </label>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-title">Chat history (XML)</div>
+          <p class="chat-xml-hint">Messages are saved separately as <code>cashvoid_chat.xml</code> in your browser. Delete this file to wipe chat only — your expenses stay intact.</p>
+          <div class="chat-xml-actions">
+            <button type="button" class="btn btn-outline btn-sm" onclick="ChatStore.exportFile()">Export XML</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="document.getElementById('chatXmlImport').click()">Import XML</button>
+            <button type="button" class="btn btn-outline btn-sm" style="color:var(--red);border-color:rgba(220,38,38,.35);" onclick="PaisaAI.clearChat()">Clear all chat</button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-title">Savings Goal</div>
+          <div class="goal-target-card" style="margin-bottom:0;box-shadow:none;border-color:var(--bdr);">
+            <div class="gtc-main">
+              <div class="gtc-pct" id="settingsPctDisplay">20<span>%</span></div>
+              <div class="gtc-slider-wrap">
+                <div class="goal-pct-row">
+                  <input type="range" id="savingsGoalSlider" min="5" max="60" step="1" oninput="setSavingsGoalPct(this.value)"/>
+                  <input type="number" class="field goal-pct-input" id="savingsGoalInput" min="5" max="80" step="1"
+                    onchange="setSavingsGoalPct(this.value)" aria-label="Savings goal percent"/>
+                </div>
+                <div class="gtc-ticks"><span>5%</span><span>30%</span><span>60%</span></div>
+              </div>
+            </div>
+            <p class="gtc-desc">Monthly income you aim to save — synced with Goals page &amp; AI.</p>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-title">Appearance</div>
+          <div class="settings-row">
+            <div><div class="sr-label">Dark Mode</div><div class="sr-sub">Switch to dark theme</div></div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="darkToggle" onchange="toggleDark()"/>
+              <div class="toggle-track"></div>
+            </label>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-title">Income Sources</div>
+          <div id="srcEditList"></div>
+          <button class="btn btn-outline btn-sm btn-full" style="margin-top:10px;" onclick="renderSrcEdit()">Edit Sources</button>
+        </div>
+
+        <div class="settings-section" id="adminSection" style="display:none;">
+          <div class="settings-title">Admin Panel</div>
+          <div class="sr-sub">Registered users (passwords are never shown).</div>
+          <div id="adminUsersList" style="margin-top:8px;"></div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-title">Onboarding Tour</div>
+          <div class="sr-sub">See feature walk-through bubbles again.</div>
+          <button class="btn btn-outline btn-sm" style="margin-top:8px;" onclick="Onboarding.start()">Start Tour</button>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card card-sm">
+        <div class="settings-section">
+          <div class="settings-title">Data & Export</div>
+          <div class="settings-row">
+            <div><div class="sr-label">Export CSV</div><div class="sr-sub">Download transactions as spreadsheet</div></div>
+            <button class="btn btn-outline btn-sm" onclick="exportCSV()">Export</button>
+          </div>
+          <div class="settings-row">
+            <div><div class="sr-label">Backup (JSON)</div><div class="sr-sub">Download full backup file</div></div>
+            <button class="btn btn-outline btn-sm" onclick="exportJSON()">Backup</button>
+          </div>
+          <div class="settings-row">
+            <div><div class="sr-label">Restore Backup</div><div class="sr-sub">Upload a .json backup file</div></div>
+            <button class="btn btn-outline btn-sm" onclick="document.getElementById('jsonF').click()">Restore</button>
+          </div>
+          <input type="file" id="jsonF" accept=".json" style="display:none" onchange="importJSON(event)"/>
+          <div class="settings-row">
+            <div><div class="sr-label" style="color:var(--red);">Clear All Data</div><div class="sr-sub">Delete everything. Cannot be undone.</div></div>
+            <button class="btn btn-ghost-red btn-sm" onclick="nukeAll()">Clear</button>
+          </div>
+        </div>
+
+        <div class="settings-section">
+          <div class="settings-title">Transaction Management</div>
+          <div class="sr-sub">Delete specific transactions from here.</div>
+          <div class="manage-tx-list" id="txManageList"></div>
+          <button class="btn btn-ghost-red btn-sm btn-full" style="margin-top:8px;" onclick="clearAllTx()">Clear all transactions</button>
+        </div>
+      </div>
+
+      <div class="card card-sm section-gap">
+        <div class="settings-title">About CashVoid</div>
+        <div style="font-size:.75rem;color:var(--ink2);line-height:1.7;">
+          <strong>CashVoid</strong> — personal finance for <strong id="aboutUserName">User</strong>.<br>
+          Built to track incoming payments and daily expenses.<br>
+          All data is stored locally on your device — never uploaded.<br>
+          <br>
+          <span style="font-family:var(--font-mono);font-size:.65rem;color:var(--ink3);">v2.0 · 2026</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</main>
+</div>
+
+<!-- ── FAB ──────────────────────────────────────────────────────────── -->
+<button class="fab" onclick="openAddModal()" title="Add Expense">+</button>
+
+<!-- ── QUICK-ADD MODAL ──────────────────────────────────────────────── -->
+<div class="modal-overlay hidden" id="addModal" onclick="modalOverlayClick(event)">
+  <div class="modal-card">
+    <div class="modal-handle" onclick="closeModal()"></div>
+    <div class="modal-title">Add Expense</div>
+    <div class="form-stack">
+      <div>
+        <div class="fl">Category</div>
+        <div class="cat-quick" id="catQuick"></div>
+      </div>
+      <div>
+        <div class="fl">Description</div>
+        <input type="text" class="field" id="mDesc" placeholder="What did you spend on?"/>
+      </div>
+      <div class="form-2">
+        <div><div class="fl">Amount ₹</div><input type="number" class="field" id="mAmt" placeholder="0.00" min="0" step="0.01"/></div>
+        <div><div class="fl">Payment Mode</div>
+          <select class="field" id="mMode">
+            <option>UPI</option><option>Cash</option><option>Card</option><option>Paytm</option><option>Net Banking</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-2">
+        <div><div class="fl">Date</div><input type="date" class="field" id="mDate"/></div>
+        <div><div class="fl">Notes (optional)</div><input type="text" class="field" id="mNote" placeholder="Any memo…"/></div>
+      </div>
+      <button class="btn btn-ink btn-full" onclick="submitModal()">+ Add Expense</button>
+      <button class="btn btn-outline btn-full" onclick="closeModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Goal contribute modal -->
+<div class="modal-overlay hidden" id="goalModal" onclick="goalModalOverlay(event)">
+  <div class="modal-card">
+    <div class="modal-handle" onclick="closeGoalModal()"></div>
+    <div class="modal-title" id="goalModalTitle">Contribute to Goal</div>
+    <input type="hidden" id="goalModalId"/>
+    <div class="form-stack">
+      <div><div class="fl">Amount to Add ₹</div><input type="number" class="field" id="goalContrib" placeholder="1000" min="1"/></div>
+      <button class="btn btn-green btn-full" onclick="contributeGoal()">Add to Goal</button>
+      <button class="btn btn-outline btn-full" onclick="closeGoalModal()">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ── AI CHAT PANEL ───────────────────────────────────────────────── -->
+<div class="ai-overlay" id="aiOverlay" onclick="PaisaAI.closePanel()"></div>
+<button class="ai-fab" id="aiFab" onclick="PaisaAI.togglePanel()" title="AI Coach">✦</button>
+<div class="ai-panel" id="aiPanel">
+  <div class="ai-panel-inner">
+    <div class="ai-panel-head">
+      <div class="ai-head-row">
+        <div>
+          <div class="ai-title">CashVoid AI</div>
+          <div class="ai-sub" id="aiPanelSub">Your money, no filter</div>
+        </div>
+        <div class="ai-head-actions">
+          <button type="button" class="ai-ghost-btn" onclick="ChatStore.exportFile()" title="Export chat XML" aria-label="Export">↓</button>
+          <button type="button" class="ai-ghost-btn danger" onclick="PaisaAI.clearChat()" title="Clear chat" aria-label="Clear">⌫</button>
+          <button type="button" class="ai-close" onclick="PaisaAI.closePanel()" aria-label="Close">✕</button>
+        </div>
+      </div>
+      <div class="ai-goal-bar" id="aiPanelGoalBar">Savings goal: —</div>
+    </div>
+    <div class="ai-msgs-wrap">
+      <div class="ai-msgs" id="aiMsgs"></div>
+    </div>
+    <div class="ai-quick" id="aiQuickChips"></div>
+    <div class="ai-toolbar">
+      <button type="button" class="ai-toolbar-btn" onclick="document.getElementById('aiReceiptFile').click()" title="Scan receipt">
+        <span class="ico">📷</span> Upload receipt
+      </button>
+    </div>
+    <div class="ai-input-wrap">
+      <div class="ai-input-row">
+        <textarea id="aiInput" rows="1" placeholder="Ask about your spending…" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();PaisaAI.send();}"></textarea>
+        <button type="button" class="ai-icon-btn" id="aiVoiceBtn" onclick="PaisaAI.toggleVoice()" title="Voice">🎤</button>
+        <button type="button" class="ai-icon-btn send" onclick="PaisaAI.send()" title="Send">↑</button>
+      </div>
+    </div>
+  </div>
+</div>
+<input type="file" id="aiReceiptFile" accept="image/*" style="display:none" onchange="PaisaAI.scanReceipt(event)"/>
+<input type="file" id="chatXmlImport" accept=".xml,text/xml,application/xml" style="display:none" onchange="PaisaAI.importChatXml(event)"/>
+
+<script src="js/01-config.js"></script>
+<script src="js/00-auth.js"></script>
+<script src="js/02-state.js"></script>
+<script src="js/04-nav.js"></script>
+<script src="js/16-utils.js"></script>
+<script src="js/03-charts.js"></script>
+<script src="js/05-dashboard.js"></script>
+<script src="js/06-transactions.js"></script>
+<script src="js/07-modal.js"></script>
+<script src="js/08-budget.js"></script>
+<script src="js/09-income.js"></script>
+<script src="js/10-goals.js"></script>
+<script src="js/11-emi.js"></script>
+<script src="js/12-lent.js"></script>
+<script src="js/13-settings.js"></script>
+<script src="js/14-theme.js"></script>
+<script src="js/15-export.js"></script>
+<script src="js/17-chat-store.js"></script>
+<script src="js/18-ai.js"></script>
+<script src="js/20-onboarding.js"></script>
+<script src="js/19-boot.js"></script>
+</body>
+</html>
